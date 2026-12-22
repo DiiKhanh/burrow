@@ -47,18 +47,16 @@ type TrashProgress struct {
 // a check or cannot be moved is skipped with its reason, never retried, and
 // the run goes on.
 func (e *Engine) MoveToTrash(ctx context.Context, ids []string, onProgress func(TrashProgress) error) (TrashReport, error) {
+	ctx, done := e.runs.Begin(ctx)
+	defer done()
 	guard, err := removal.NewPickedGuard(e.home, belowFirstLevel, outsideCleansGround)
 	if err != nil {
 		return TrashReport{}, err
 	}
 	unknown, items := e.plan(ids)
-	started := time.Now()
-	report, err := e.trash(ctx, guard, unknown, items, onProgress)
+	history := removal.NewRunLog(e.home, time.Now(), e.logger, "could not log Move to Trash history")
+	report, err := e.trash(ctx, guard, history, unknown, items, onProgress)
 	e.forget(report)
-	// A stopped run is logged too: it may have moved items already.
-	if historyErr := removal.AppendHistory(e.home, started, historyItems(report)); historyErr != nil {
-		e.logger.Error("could not log Move to Trash history", "error", historyErr)
-	}
 	return report, err
 }
 
@@ -92,13 +90,15 @@ func (e *Engine) plan(ids []string) (unknown []string, items []SpaceItem) {
 	return unknown, items
 }
 
-// trash skips the unknown ids, then moves each item in turn into report,
-// sending progress before the first item and after each one. A stopped run
-// returns what it did so far.
-func (e *Engine) trash(ctx context.Context, guard *removal.Guard, unknown []string, items []SpaceItem, onProgress func(TrashProgress) error) (TrashReport, error) {
+// trash skips the unknown ids, then moves each item in turn into report and
+// history, sending progress before the first item and after each one. A
+// stopped run returns what it did so far.
+func (e *Engine) trash(ctx context.Context, guard *removal.Guard, history *removal.RunLog, unknown []string, items []SpaceItem, onProgress func(TrashProgress) error) (TrashReport, error) {
 	report := TrashReport{Items: make([]TrashedItem, 0, len(unknown)+len(items))}
 	for _, id := range unknown {
-		report.Items = append(report.Items, TrashedItem{ID: id, SkipReason: ptr(removal.Protected)})
+		skipped := TrashedItem{ID: id, SkipReason: ptr(removal.Protected)}
+		report.Items = append(report.Items, skipped)
+		history.Add(historyItem(skipped))
 	}
 	total := len(unknown) + len(items)
 	send := func() error {
@@ -116,6 +116,7 @@ func (e *Engine) trash(ctx context.Context, guard *removal.Guard, unknown []stri
 		}
 		trashed := e.moveItem(guard, item)
 		report.Items = append(report.Items, trashed)
+		history.Add(historyItem(trashed))
 		if trashed.SkipReason == nil {
 			report.MovedBytes += item.Bytes
 		}
@@ -179,16 +180,12 @@ func inside(folder, path string) bool {
 	return strings.HasPrefix(path, folder+"/")
 }
 
-// historyItems is report as the history file logs it.
-func historyItems(report TrashReport) []removal.HistoryItem {
-	items := make([]removal.HistoryItem, 0, len(report.Items))
-	for _, item := range report.Items {
-		logged := removal.HistoryItem{ID: item.ID, Path: item.Path, Bytes: item.Bytes, Method: removal.MoveToTrash, Outcome: removal.Removed}
-		if item.SkipReason != nil {
-			logged.Outcome = removal.Skipped
-			logged.Reason = *item.SkipReason
-		}
-		items = append(items, logged)
+// historyItem is item as the history file logs it.
+func historyItem(item TrashedItem) removal.HistoryItem {
+	logged := removal.HistoryItem{ID: item.ID, Path: item.Path, Bytes: item.Bytes, Method: removal.MoveToTrash, Outcome: removal.Removed}
+	if item.SkipReason != nil {
+		logged.Outcome = removal.Skipped
+		logged.Reason = *item.SkipReason
 	}
-	return items
+	return logged
 }

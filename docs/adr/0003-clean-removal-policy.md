@@ -14,4 +14,4 @@ Vì Burrow tự xóa thay cho Mole (ADR 0001), nó mất các guard lúc xóa c�
 - Ánh xạ section của Mole sang junk group (kèm cách xóa và mặc định chọn) là bảng do Burrow giữ; section lạ bị bỏ qua và ghi log, có test trên version Mole đã pin để bắt section chưa ánh xạ.
 - Section `Device backups & firmware` của Mole ánh xạ thành **Device Firmware**: chỉ gồm các gói firmware Apple `.ipsw`, không gồm device backup; group không được chọn mặc định và dùng Move to Trash.
 - Burrow không bao giờ ghi vào `~/.config/mole/whitelist` (tạo file này sẽ thay thế whitelist mặc định của Mole).
-- Mỗi lần dọn ghi một dòng vào `~/Library/Application Support/Burrow/history.jsonl` để soi lại khi có xóa nhầm.
+- Mỗi lần dọn ghi vào `~/Library/Application Support/Burrow/history.jsonl` để soi lại khi có xóa nhầm: mỗi item một dòng, ghi ngay sau khi xử lý item đó, cùng `time` của lượt, nên app bị force quit hay crash giữa lượt vẫn còn dấu vết của những gì đã bỏ. Thoát bình thường (⌘Q, hoặc đóng cửa sổ khi không bật mục menu bar nào) giữa lượt thì dừng sau item đang xử lý, ghi xong rồi mới thoát.

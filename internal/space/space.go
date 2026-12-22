@@ -192,6 +192,7 @@ type Engine struct {
 	remover   removal.Remover
 	processes removal.Processes
 	logger    *slog.Logger
+	runs      *removal.Runs
 
 	mu sync.Mutex
 	// current holds, per target measured this session, the latest result's
@@ -207,7 +208,8 @@ type listing struct {
 }
 
 // Options configures an Engine. Reveal shows a path in Finder: the app
-// passes mygo.Shell.ShowItemInFolder. Logger defaults to slog.Default.
+// passes mygo.Shell.ShowItemInFolder. Logger defaults to slog.Default, and
+// Runs, which quitting stops, to one of the engine's own.
 type Options struct {
 	Measurer  Measurer
 	Home      string
@@ -215,6 +217,7 @@ type Options struct {
 	Remover   removal.Remover
 	Processes removal.Processes
 	Logger    *slog.Logger
+	Runs      *removal.Runs
 }
 
 // NewEngine constructs an Engine from its adapters.
@@ -223,6 +226,10 @@ func NewEngine(options Options) *Engine {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	runs := options.Runs
+	if runs == nil {
+		runs = new(removal.Runs)
+	}
 	return &Engine{
 		measurer:  options.Measurer,
 		home:      filepath.Clean(options.Home),
@@ -230,6 +237,7 @@ func NewEngine(options Options) *Engine {
 		remover:   options.Remover,
 		processes: options.Processes,
 		logger:    logger,
+		runs:      runs,
 		current:   make(map[MeasureTarget]listing),
 	}
 }
