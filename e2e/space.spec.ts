@@ -231,9 +231,9 @@ test("lists a folder's readable rows beside the ones it could not read", async (
 
   await expect(page.getByText("66.3 GB in this folder")).toBeVisible();
   await expect(page.getByRole("region", { name: "Contents" }).getByRole("listitem")).toHaveText([
-    "Application SupportRevealPartly unreadable41.2 GB›",
+    "Application SupportOff limitsRevealPartly unreadable41.2 GB›",
     "DeveloperReveal25.1 GB›",
-    "MailRevealProtected access unavailable",
+    "MailOff limitsRevealProtected access unavailable",
   ]);
   await page.getByRole("button", { name: "Open System Settings" }).click();
   await expect(

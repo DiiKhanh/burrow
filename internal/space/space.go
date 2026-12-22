@@ -108,6 +108,9 @@ const (
 	BlockedTopLevel BlockReason = "top-level"
 	// BlockedCleanHandles marks an item in the folders Clean empties.
 	BlockedCleanHandles BlockReason = "clean-handles"
+	// BlockedProtected marks an item the removal guard always refuses: it
+	// is, lies in or holds a protected path (ADR 0003).
+	BlockedProtected BlockReason = "protected"
 )
 
 // ReadState says how much of a Space item a Measure could read.
@@ -366,6 +369,8 @@ func (e *Engine) blocked(path string) *BlockReason {
 		return ptr(BlockedCleanHandles)
 	case !belowFirstLevel(rel):
 		return ptr(BlockedTopLevel)
+	case removal.Protects(rel):
+		return ptr(BlockedProtected)
 	default:
 		return nil
 	}

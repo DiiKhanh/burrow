@@ -13,5 +13,5 @@ Danh sách cấm của Clean chặn cả những gì nằm trong Desktop, Docume
 ## Consequences
 
 - Số GB trong Space sau khi bỏ là "moved to Trash", không phải "freed"; ổ chỉ trống khi người dùng dọn Trash (hoặc chạy Clean với nhóm Trash).
-- Một số thư mục có checkbox nhưng guard luôn bỏ qua với lý do `protected` (ví dụ `Library/Application Support`, vì chứa dữ liệu của Burrow): `blocked` chỉ nêu ba lý do theo path, không lặp lại cả danh sách cấm.
+- Mục mà guard luôn từ chối (nằm trong danh sách cấm, hoặc chứa một mục trong đó, ví dụ `Library/Application Support` vì chứa dữ liệu của Burrow) không có checkbox: `blocked` nêu lý do `protected`, tính ở Go từ chính danh sách của guard. `blocked` vẫn chỉ xét path; lỗi chỉ biết lúc chạy (permission denied, symlink đổi đích, app vừa mở) vẫn hiện ở báo cáo Move to Trash, và `MoveToTrash` tự kiểm lại guard.
 - Uninstall app trong `/Applications` không làm được qua Space; đó là tính năng riêng, cần mô hình an toàn riêng.

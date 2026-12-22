@@ -44,6 +44,48 @@ func TestMeasureSaysWhyAnItemCannotBePicked(t *testing.T) {
 	}
 }
 
+func TestMeasureBlocksWhatTheGuardAlwaysRefuses(t *testing.T) {
+	pickable := (*BlockReason)(nil)
+	tests := []struct {
+		name string
+		rel  string
+		want *BlockReason
+	}{
+		{name: "iCloud Drive", rel: "Library/Mobile Documents", want: ptr(BlockedProtected)},
+		{name: "cloud storage", rel: "Library/CloudStorage", want: ptr(BlockedProtected)},
+		{name: "keychains", rel: "Library/Keychains", want: ptr(BlockedProtected)},
+		{name: "mail", rel: "Library/Mail", want: ptr(BlockedProtected)},
+		{name: "messages", rel: "Library/Messages", want: ptr(BlockedProtected)},
+		{name: "Burrow's data", rel: "Library/Application Support/Burrow", want: ptr(BlockedProtected)},
+		{name: "Mole's settings", rel: ".config/mole", want: ptr(BlockedProtected)},
+		{name: "inside SSH keys", rel: ".ssh/sample_key", want: ptr(BlockedProtected)},
+		{name: "inside GnuPG keys", rel: ".gnupg/sample", want: ptr(BlockedProtected)},
+		{name: "inside mail", rel: "Library/Mail/V10/sample.mbox", want: ptr(BlockedProtected)},
+		{name: "inside mail, in another case", rel: "library/MAIL/V10", want: ptr(BlockedProtected)},
+		{name: "a folder holding Burrow's data", rel: "Library/Application Support", want: ptr(BlockedProtected)},
+		{name: "another app beside Burrow", rel: "Library/Application Support/Sample Editor", want: pickable},
+		{name: "a name that starts like Burrow", rel: "Library/Application Support/Burrow Helper", want: pickable},
+		{name: "a name that starts like Mail", rel: "Library/Mail Downloads", want: pickable},
+		{name: "other settings beside Mole's", rel: ".config/sample-tool", want: pickable},
+		{name: "a first-level folder holding one", rel: ".config", want: ptr(BlockedTopLevel)},
+		{name: "a first-level protected folder", rel: ".ssh", want: ptr(BlockedTopLevel)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			item := MeasuredItem{Name: "item", Path: home + "/" + test.rel, IsDir: true}
+			engine := NewEngine(Options{Measurer: &fakeMeasurer{measurement: Measurement{Items: []MeasuredItem{item}}}, Home: home})
+
+			result, err := engine.Measure(context.Background(), MeasureTarget{Kind: Overview})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := result.Items[0].Blocked; deref(got) != deref(test.want) {
+				t.Errorf("blocked = %v, want %v", deref(got), deref(test.want))
+			}
+		})
+	}
+}
+
 // A large file sits anywhere below its folder, so it may be pickable in a
 // folder that is not.
 func TestMeasureSaysWhyALargestFileCannotBePicked(t *testing.T) {

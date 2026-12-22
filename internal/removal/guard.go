@@ -166,16 +166,27 @@ func (g *Guard) allows(home, path string) bool {
 	return true
 }
 
+// Protects reports whether rel, slash-separated and relative to Home, is one
+// of the protected paths, or lies inside or above one: no Guard lets it
+// through. It says nothing about what else a Guard refuses, so it can label a
+// path but never clear one. APFS ignores case, so this does too.
+func Protects(rel string) bool {
+	return covers(protectedPaths, strings.ToLower(rel))
+}
+
 // isProtected reports whether rel may never be removed. APFS ignores case,
 // so the comparison does too.
 func (g *Guard) isProtected(rel string) bool {
+	if Protects(rel) {
+		return true
+	}
 	rel = strings.ToLower(rel)
 	if g.insidePersonal {
-		return covers(protectedPaths, rel) || slices.ContainsFunc(personalFolders, func(folder string) bool {
+		return slices.ContainsFunc(personalFolders, func(folder string) bool {
 			return strings.ToLower(folder) == rel
 		})
 	}
-	return covers(protectedPaths, rel) || covers(personalFolders, rel)
+	return covers(personalFolders, rel)
 }
 
 // covers reports whether rel, in lower case, is one of paths, or lies inside

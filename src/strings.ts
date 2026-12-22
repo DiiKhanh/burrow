@@ -315,6 +315,10 @@ export const strings = {
         label: "Top level",
         why: "Burrow leaves the top of your home folder alone: pick inside a folder instead",
       },
+      protected: {
+        label: "Off limits",
+        why: "Burrow never moves this: it is, holds or lies in data it protects, such as mail, keys or its own",
+      },
     } satisfies Record<Exclude<BlockReason, "clean-handles">, { label: string; why: string }>,
     /** Why a locked Space item cannot be picked: "Docker is open. Quit it to move this." */
     locked: (apps: readonly string[]) => quitToAct(apps, "move this"),

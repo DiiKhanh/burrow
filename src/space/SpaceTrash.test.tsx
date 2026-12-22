@@ -101,6 +101,28 @@ describe("Space items that cannot be picked", () => {
     expect(within(homebrew).queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("says why for what Burrow protects, with no checkbox, still opening and revealing it", async () => {
+    const user = await openOverview();
+    await open(user, "User Library");
+
+    for (const name of ["Application Support", "Mail"]) {
+      expect(within(row("Contents", name)).getByText("Off limits")).toHaveAttribute(
+        "title",
+        "Burrow never moves this: it is, holds or lies in data it protects, such as mail, keys or its own",
+      );
+      expect(within(row("Contents", name)).queryByRole("checkbox")).not.toBeInTheDocument();
+    }
+    await user.click(screen.getByRole("button", { name: "Reveal Application Support in Finder" }));
+    expect(fakeGo.reveal.last.id).toBe(`id:${HOME}/Library/Application Support`);
+
+    await open(user, "Application Support");
+
+    expect(within(row("Contents", "Burrow")).getByText("Off limits")).toBeVisible();
+    expect(within(row("Contents", "Burrow")).queryByRole("checkbox")).not.toBeInTheDocument();
+    await pick(user, "Sample Editor");
+    expect(moveButtonName()).toBe("Move 1 item to Trash (38 GB)");
+  });
+
   it("offers no checkbox for what a Measure could not read: its size is unknown", async () => {
     const user = await openOverview();
     await open(user, "User Library");

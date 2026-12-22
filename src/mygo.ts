@@ -23,7 +23,7 @@ export interface Battery {
 export type BatteryState = "charging" | "charged" | "discharging";
 
 /** BlockReason says why a Space item cannot be picked. */
-export type BlockReason = "outside-home" | "top-level" | "clean-handles";
+export type BlockReason = "outside-home" | "top-level" | "clean-handles" | "protected";
 
 /**
  * BluetoothDevice is one connected device. BatteryPercent is nil when Mole
