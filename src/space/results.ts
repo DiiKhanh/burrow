@@ -22,6 +22,11 @@ export function allItems(result: MeasureResult): SpaceItem[] {
   return [...result.items, ...result.insights, ...(result.largestFiles ?? [])];
 }
 
+/** False for one the Measure could not read or did not measure: its bytes are 0, which is not its size. */
+export function hasSize({ readState }: SpaceItem): boolean {
+  return readState !== "unavailable" && readState !== "unmeasured";
+}
+
 /** A Space item no longer on disk, with the size it took up. */
 export type Gone = { path: string; bytes: number };
 

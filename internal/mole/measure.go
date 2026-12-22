@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -53,7 +54,8 @@ type analyzeEntry struct {
 	Cleanable  bool   `json:"cleanable"`
 }
 
-// readStates translates the scan_status of a row of entries.
+// readStates translates the scan_status of a row of entries. "unavailable"
+// also covers more than a refusal: see readState.
 var readStates = map[string]space.ReadState{
 	"complete":    space.ReadComplete,
 	"partial":     space.ReadPartial,
@@ -123,7 +125,7 @@ func (m *Measurer) overview(entries []analyzeEntry) space.Measurement {
 			Path:        entry.Path,
 			Bytes:       entry.Size,
 			IsDir:       entry.IsDir,
-			ReadState:   m.readState(entry),
+			ReadState:   m.readState(entry, entry.IsDir),
 			Insight:     entry.Insight,
 			Regenerable: entry.Cleanable,
 		})
@@ -152,7 +154,7 @@ func (m *Measurer) folder(folder string, entries, largeFiles []analyzeEntry) spa
 			Path:        entry.Path,
 			Bytes:       entry.Size,
 			IsDir:       entry.IsDir && !isLink,
-			ReadState:   m.readState(entry),
+			ReadState:   m.readState(entry, entry.IsDir && !isLink),
 			Regenerable: entry.Cleanable && !isLink,
 			ModTime:     m.modTime(entry.Path),
 		})
@@ -185,15 +187,35 @@ func (m *Measurer) modTime(path string) time.Time {
 	return info.ModTime()
 }
 
-// readState is how much of a row of entries Mole read. A status Burrow does
-// not know keeps the row, with a warning, as a partial read: its size may be
-// low, and leaving it out would lower the total without a word.
-func (m *Measurer) readState(entry analyzeEntry) space.ReadState {
-	if state, known := readStates[entry.ScanStatus]; known {
-		return state
+// readState is how much of a row of entries Mole read. Mole says
+// "unavailable", with no reason, both of a folder macOS refused and of one it
+// gave up on, as after the 30 s it gives an overview row, so Burrow lists the
+// folder itself: one it can list was not refused, only not measured. A status
+// Burrow does not know keeps the row, with a warning, as a partial read: its
+// size may be low, and leaving it out would lower the total without a word.
+func (m *Measurer) readState(entry analyzeEntry, isDir bool) space.ReadState {
+	state, known := readStates[entry.ScanStatus]
+	if !known {
+		m.logger.Warn("disk analyzer entry with an unknown scan status", "path", entry.Path, "scan_status", entry.ScanStatus)
+		return space.ReadPartial
 	}
-	m.logger.Warn("disk analyzer entry with an unknown scan status", "path", entry.Path, "scan_status", entry.ScanStatus)
-	return space.ReadPartial
+	if state == space.ReadUnavailable && isDir && listable(entry.Path) {
+		m.logger.Info("disk analyzer gave no size for a folder that can be listed", "path", entry.Path)
+		return space.ReadUnmeasured
+	}
+	return state
+}
+
+// listable is true when the folder at path can be listed: neither macOS
+// privacy protection nor the folder's permissions refuse it.
+func listable(path string) bool {
+	folder, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = folder.Close() }() // reading only
+	_, err = folder.Readdirnames(1)
+	return err == nil || errors.Is(err, io.EOF)
 }
 
 // trusted is false, with a warning, for an entry whose path or size cannot

@@ -10,6 +10,7 @@ import {
   libraryFolder,
   oldDownloadsFolder,
   overview,
+  slowOverview,
   unreadableOverview,
 } from "../testing/measures";
 import { type CleanCall, fakeGo } from "../testing/mygo.fake";
@@ -645,5 +646,43 @@ describe("Space with what a Measure could not read", () => {
 
     expect(rowsOf("Contents")[0]).toBe("Application SupportReveal onlyRevealPartly unreadable4.1 GB›");
     expect(screen.queryByRole("region", { name: "Full Disk Access" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Space with a folder a Measure got no size for", () => {
+  async function openSlowOverview() {
+    const user = await openSpace();
+    await act(async () => fakeGo.measure.last.resolve(slowOverview));
+    return user;
+  }
+
+  it("says it was not measured, without blaming access", async () => {
+    await openSlowOverview();
+
+    expect(rowsOf("Locations").at(-1)).toBe("HomeTop levelRevealNot measured›");
+    expect(rowsOf("Insights").at(-1)).toBe("Xcode SimulatorsInsightRevealNot measured›");
+    expect(screen.queryByRole("region", { name: "Full Disk Access" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Protected access unavailable")).not.toBeInTheDocument();
+  });
+
+  it("still opens it, offering no checkbox for a size it does not have", async () => {
+    const user = await openSlowOverview();
+    expect(screen.queryByRole("checkbox", { name: "Pick Xcode Simulators" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Pick Docker Data" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Open Home" }));
+
+    expect(fakeGo.measure.last.target).toEqual({ kind: "folder", path: HOME, excludeLibrary: true });
+  });
+
+  it("gives no total when nothing was measured", async () => {
+    const user = await openOverview();
+    await user.click(screen.getByRole("button", { name: "Open User Library" }));
+    const items = slowOverview.items.filter((item) => item.readState === "unmeasured");
+
+    await act(async () => fakeGo.measure.last.resolve({ ...libraryFolder, items, totalBytes: 0 }));
+
+    expect(screen.queryByText(/in this folder/)).not.toBeInTheDocument();
+    expect(rowsOf("Contents")).toEqual(["HomeTop levelRevealNot measured›"]);
   });
 });

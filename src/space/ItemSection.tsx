@@ -5,6 +5,7 @@ import { Space, type SpaceItem, type Tag } from "../mygo";
 import { useSelectTab } from "../shell/activeTab";
 import { strings } from "../strings";
 import type { PickState } from "./picks";
+import { hasSize } from "./results";
 
 /** How rows read and change what is picked. */
 export type Picker = {
@@ -125,9 +126,9 @@ function ItemRow({ item, share, detail, onOpen, picker }: RowProps) {
   );
 }
 
-/** One a Measure could not read has no size to promise in the button, whatever the engine would let through. */
+/** One with no size has none to promise in the button, whatever the engine would let through. */
 function pickable(item: SpaceItem): boolean {
-  return !item.blocked && item.readState !== "unavailable";
+  return !item.blocked && hasSize(item);
 }
 
 /** The row's checkbox; a Space item a folder above covers shows ticked and stays put, as does a locked one. */
@@ -152,6 +153,14 @@ const READ_NOTE = "relative shrink-0 whitespace-nowrap text-caption text-warn";
 function ItemSize({ item }: { item: SpaceItem }) {
   if (item.readState === "unavailable") {
     return <span className={READ_NOTE}>{strings.fullDiskAccess.unavailable}</span>;
+  }
+  if (item.readState === "unmeasured") {
+    const { label, why } = strings.space.notMeasured;
+    return (
+      <span title={why} className="relative shrink-0 whitespace-nowrap text-caption text-ink-muted">
+        {label}
+      </span>
+    );
   }
   return (
     <>

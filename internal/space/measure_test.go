@@ -107,6 +107,34 @@ func TestMeasureKeepsWhatItCouldNotReadOutOfTheTotal(t *testing.T) {
 	}
 }
 
+// A row the adapter got no size for, though nothing refused it, has no size
+// either, but it opens: measuring the folder itself has no time limit.
+func TestMeasureOpensWhatWasNotMeasured(t *testing.T) {
+	engine := NewEngine(Options{Home: home, Measurer: &fakeMeasurer{measurement: Measurement{Items: []MeasuredItem{
+		{Name: "Home", Path: home, Bytes: 9_000, IsDir: true, ReadState: ReadUnmeasured},
+		{Name: "Applications", Path: "/Applications", Bytes: 1_000, IsDir: true, ReadState: ReadComplete},
+	}}}})
+
+	result, err := engine.Measure(context.Background(), MeasureTarget{Kind: Overview})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := int64(1_000); result.TotalBytes != want {
+		t.Errorf("totalBytes = %d, want %d", result.TotalBytes, want)
+	}
+	if want := []string{"Applications", "Home"}; !slices.Equal(names(result.Items), want) {
+		t.Fatalf("items = %v, want %v", names(result.Items), want)
+	}
+	unmeasured := result.Items[1]
+	if unmeasured.ReadState != ReadUnmeasured || unmeasured.Bytes != 0 {
+		t.Errorf("Home = %+v, want unmeasured, with no size", unmeasured)
+	}
+	want := MeasureTarget{Kind: Folder, Path: home, ExcludeLibrary: true}
+	if unmeasured.Opens == nil || *unmeasured.Opens != want {
+		t.Errorf("Home opens %+v, want %+v", unmeasured.Opens, want)
+	}
+}
+
 // measuredAt is when the Measure started: anything that changed the disk
 // while it ran may be missing from it.
 func TestMeasureReportsWhatAndWhenItMeasured(t *testing.T) {

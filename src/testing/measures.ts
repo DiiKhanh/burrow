@@ -51,6 +51,11 @@ function unreadable(name: string, path: string, tags: Tag[] = []): SpaceItem {
   return { ...item(name, path, 0, tags), readState: "unavailable", opens: null };
 }
 
+/** A folder Mole gave no size for, though it can be listed, such as one it gave up on: it still opens. */
+function unmeasured(spaceItem: SpaceItem): SpaceItem {
+  return { ...spaceItem, bytes: 0, readState: "unmeasured" };
+}
+
 const DOCKER_DATA = `${HOME}/Library/Containers/com.docker.docker/Data`;
 const SIMULATORS = `${HOME}/Library/Developer/CoreSimulator/Devices`;
 
@@ -93,6 +98,20 @@ export const unreadableOverview: MeasureResult = {
     ...overview.insights,
     unreadable("iOS Backups", `${HOME}/Library/Application Support/MobileSync/Backup`, ["insight"]),
   ],
+};
+
+/** An overview where Home and one Insight outlasted Mole's time limit: each sorts last, with no size. */
+export const slowOverview: MeasureResult = {
+  ...overview,
+  items: [
+    ...locations.filter((location) => location.name !== "Home"),
+    ...locations.filter((location) => location.name === "Home").map(unmeasured),
+  ],
+  insights: [
+    ...overview.insights.filter((insight) => insight.name !== "Xcode Simulators"),
+    ...overview.insights.filter((insight) => insight.name === "Xcode Simulators").map(unmeasured),
+  ],
+  totalBytes: overview.totalBytes - HOME_BYTES,
 };
 
 function folder(

@@ -69,8 +69,12 @@ A Space item that cannot be picked right now because it is, lies in, or holds th
 _Avoid_: Disabled item, blocked item
 
 **Unreadable Space item**:
-A Space item a Measure could not read at all, shown as "Protected access unavailable" with no size, left out of the total, and not opened. Mole does not say why, so the cause may be something other than macOS privacy protection, such as the folder's own permissions.
+A Space item a Measure could not read at all, shown as "Protected access unavailable" with no size, left out of the total, and not opened. A folder is one only if Burrow cannot list it either. The cause may be something other than macOS privacy protection, such as the folder's own permissions.
 _Avoid_: Blocked item, empty item
+
+**Unmeasured Space item**:
+A folder a Measure got no size for although Burrow can list it, as when Mole gives up on an overview row after its time limit. Shown as "Not measured" with no size, left out of the total, and opened like any folder.
+_Avoid_: Slow item, timed-out item, unreadable item
 
 **Partly unreadable Space item**:
 A Space item a Measure could read only part of, shown with its size and a "Partly unreadable" note: the size may be low.
