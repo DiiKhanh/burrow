@@ -12,6 +12,8 @@ import (
 	"os"
 	"os/signal"
 	"time"
+
+	"github.com/DiiKhanh/burrow/internal/appconfig"
 )
 
 const timeout = time.Minute
@@ -33,11 +35,11 @@ func run(tag string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	version, err := appVersion(ctx, ".")
+	config, err := appconfig.Load(ctx, ".")
 	if err != nil {
 		return err
 	}
-	rel, err := parseTag(tag, version)
+	rel, err := parseTag(tag, config.Version)
 	if err != nil {
 		return err
 	}
