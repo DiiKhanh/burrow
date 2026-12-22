@@ -226,7 +226,8 @@ export const strings = {
         discharging: "Discharging",
       } satisfies Record<BatteryState, string>,
       capacity: (percent: string) => `${percent}% capacity`,
-      details: (time: string, cycles: string) => `${time} remaining${SEPARATOR}${cycles} cycles`,
+      details: (time: string | null, cycles: string) =>
+        time === null ? `${cycles} cycles` : `${time} remaining${SEPARATOR}${cycles} cycles`,
       device: (name: string, percent: number) => `${name} ${percent}%`,
     },
     power: {
@@ -245,6 +246,9 @@ export const strings = {
       used: (size: string) => `Used ${size}`,
       purgeable: (size: string) => `Purgeable ${size}`,
       trash: (size: string) => `Trash ${size}`,
+      /** A Trash size that may be low. The card's one-line foot has no room for the words, so they are its hover note. */
+      trashApprox: (size: string) => `Trash ≥${size}`,
+      trashApproxNote: "Partly unreadable",
       trashUnavailable: "Trash Unavailable",
     },
     diskIO: {

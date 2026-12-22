@@ -170,9 +170,36 @@ describe("remaining Status cards", () => {
     expect(battery.getByText("100")).toBeVisible();
     expect(battery.getByText("% Charged")).toBeVisible();
     expect(battery.getByText("83% capacity")).toBeVisible();
-    expect(battery.getByText("0:00 remaining · 486 cycles")).toBeVisible();
+    expect(battery.getByText("486 cycles")).toBeVisible();
     expect(battery.getByText("Magic Mouse 64%")).toBeVisible();
     expect(screen.queryByRole("region", { name: "Power" })).not.toBeInTheDocument();
+  });
+
+  it("shows the remaining time of a charging battery", () => {
+    render(<StatusTab />);
+    show(
+      snapshot({
+        battery: { percent: 81, state: "charging", timeRemaining: "1:42", cycles: 503, maximumCapacity: 83 },
+      }),
+    );
+    expect(card("Battery").getByText("1:42 remaining · 503 cycles")).toBeVisible();
+  });
+
+  it("shows no remaining time when there is none", () => {
+    render(<StatusTab />);
+    show(
+      snapshot({ battery: { percent: 100, state: "charged", timeRemaining: null, cycles: 503, maximumCapacity: 83 } }),
+    );
+    expect(card("Battery").getByText("503 cycles")).toBeVisible();
+    expect(card("Battery").queryByText(/remaining/)).not.toBeInTheDocument();
+  });
+
+  it("says when the Trash size may be low", () => {
+    render(<StatusTab />);
+    show(snapshot({ disk: { trash: 42_000_000, trashApprox: true } }));
+    const trash = card("Disk").getByText("Trash ≥42 MB");
+    expect(trash).toBeVisible();
+    expect(trash).toHaveAttribute("title", "Partly unreadable");
   });
 
   it("uses Power instead of Battery on a Mac without a battery", () => {

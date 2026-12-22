@@ -142,12 +142,16 @@ type Power struct {
 }
 
 // Disk is the startup disk only. Trash is nil when protected access failed.
+// TrashApprox marks a Trash size that may be low: Mole timed out or could not
+// read some of it.
 type Disk struct {
 	Free      *uint64 `json:"free"`
 	Used      *uint64 `json:"used"`
 	Total     *uint64 `json:"total"`
 	Purgeable *uint64 `json:"purgeable"`
 	Trash     *uint64 `json:"trash"`
+
+	TrashApprox bool `json:"trashApprox"`
 }
 
 // DiskIO is the aggregate disk transfer rate.
@@ -326,8 +330,9 @@ type snapshot struct {
 		UsedPercent *float64 `json:"used_percent"`
 		Purgeable   *uint64  `json:"purgeable"`
 	} `json:"disks"`
-	TrashSize *uint64 `json:"trash_size"`
-	DiskIO    *struct {
+	TrashSize   *uint64 `json:"trash_size"`
+	TrashApprox bool    `json:"trash_approx"`
+	DiskIO      *struct {
 		ReadRate  *float64 `json:"read_rate"`
 		WriteRate *float64 `json:"write_rate"`
 	} `json:"disk_io"`
@@ -377,6 +382,7 @@ func (s snapshot) sample(machineHasBattery *bool) StatusSample {
 	power, thermal := s.powerAndThermal()
 	disk := s.startupDisk()
 	disk.Trash = s.TrashSize
+	disk.TrashApprox = s.TrashApprox
 	details := StatusDetails{Interfaces: interfaces}
 	if !s.CPU.Estimated {
 		details.PerCore = s.CPU.PerCore
@@ -482,10 +488,19 @@ func (s snapshot) battery(machineHasBattery *bool) *Battery {
 	return &Battery{
 		Percent:         b.Percent,
 		State:           batteryState(b.Status),
-		TimeRemaining:   nonEmpty(b.TimeLeft),
+		TimeRemaining:   timeRemaining(b.TimeLeft),
 		Cycles:          nonNegativeInt(b.CycleCount),
 		MaximumCapacity: positive(b.Capacity),
 	}
+}
+
+// timeRemaining is nil when there is no time to wait: pmset, which Mole reads,
+// prints 0:00 for a full battery on power.
+func timeRemaining(raw *string) *string {
+	if raw != nil && *raw == "0:00" {
+		return nil
+	}
+	return nonEmpty(raw)
 }
 
 func batteryState(raw *string) *BatteryState {

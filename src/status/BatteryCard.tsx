@@ -21,7 +21,7 @@ export function BatteryOrPowerCard({ snapshot }: { snapshot: Snapshot | null }) 
       icon={batteryText.icon}
       tone="text-ok"
       badge={capacity === null ? strings.unavailable : batteryText.capacity(formatInteger(capacity))}
-      foot={batteryText.details(battery?.timeRemaining ?? strings.unavailable, formatInteger(battery?.cycles ?? null))}
+      foot={batteryText.details(battery?.timeRemaining ?? null, formatInteger(battery?.cycles ?? null))}
     >
       <div className="flex min-w-0 items-end justify-between gap-2">
         <Metric

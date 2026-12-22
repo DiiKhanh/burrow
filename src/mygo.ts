@@ -88,13 +88,18 @@ export interface CleanedItem {
 /** CollectorState says whether the values are live. */
 export type CollectorState = "running" | "retrying" | "stale";
 
-/** Disk is the startup disk only. Trash is nil when protected access failed. */
+/**
+ * Disk is the startup disk only. Trash is nil when protected access failed.
+ * TrashApprox marks a Trash size that may be low: Mole timed out or could not
+ * read some of it.
+ */
 export interface Disk {
   free: number | null;
   used: number | null;
   total: number | null;
   purgeable: number | null;
   trash: number | null;
+  trashApprox: boolean;
 }
 
 /** DiskIO is the aggregate disk transfer rate. */

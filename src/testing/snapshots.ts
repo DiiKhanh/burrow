@@ -51,7 +51,7 @@ export function snapshot(overrides: SnapshotOverrides = {}): Snapshot {
       pressure: "normal",
     },
     network: { downloadBytesPerSecond: 450_000, uploadBytesPerSecond: 57_000, interface: "en0" },
-    battery: { percent: 100, state: "charged", timeRemaining: "0:00", cycles: 486, maximumCapacity: 83 },
+    battery: { percent: 100, state: "charged", timeRemaining: null, cycles: 486, maximumCapacity: 83 },
     power: { systemWatts: 12.933, adapterWatts: 30 },
     disk: {
       free: 14_023_409_728,
@@ -59,6 +59,7 @@ export function snapshot(overrides: SnapshotOverrides = {}): Snapshot {
       total: 245_107_195_904,
       purgeable: 191_340_608,
       trash: 42_000_000,
+      trashApprox: false,
     },
     diskIO: { readBytesPerSecond: 2_500_000, writeBytesPerSecond: 400_000 },
     thermal: { cpuCelsius: 52.5, systemWatts: 12.933, hasFan: false, fanRPM: null },
