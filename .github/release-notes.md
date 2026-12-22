@@ -1,3 +1,14 @@
+## Fixes in 0.3.1
+
+- 0.3.0 did not open on macOS older than 26. 0.3.1 is built for macOS 13 or later; it was opened on macOS 15 only, not tried on 13 or 14.
+- A folder that takes too long to measure in Space shows **Not measured**, not **Protected access unavailable**, and still opens.
+- Folders such as Mail and Messages under Library no longer have a checkbox that Move to Trash then skipped: they show **Off limits**.
+- Quitting Burrow while it cleans or moves items to the Trash no longer loses the removal history: Burrow finishes the item in hand, then quits.
+- With the newer Mole inside, Scan no longer lists the AWS CLI credential cache, kubectl's credential plugin caches or the SonarScanner keystore and truststore.
+- Status no longer shows "0:00 remaining" for the battery, and marks a Trash size that may be low with **≥**.
+
+New in Space: open a folder and press **Measure again** to see, under **Since last Measure**, what grew or shrank.
+
 ## Status in the menu bar
 
 Open Burrow's **Status** tab. Under **Show in menu bar**, turn on any of **CPU**, **Memory**, **Network**, or **Temperature**.
@@ -40,4 +51,4 @@ Burrow works without Full Disk Access but cannot read some places, such as the T
 
 Space shows what takes up your disk and moves only what you pick to the Trash. Anything it moved can be put back: open the Trash in Finder, select it and choose **Put Back**. The disk space comes back only when you empty the Trash.
 
-You can pick only items inside your home folder, and never the home folder itself or what sits directly in it, such as Documents or Downloads: pick inside those instead. What Clean already empties, such as caches and logs, shows **Clean handles this**, and an item a running app uses, such as Docker's data while Docker is open, stays locked until you quit the app. Items outside your home folder, such as Applications or System Library, show **Reveal only**: Burrow shows them in Finder and leaves them to you.
+You can pick only items inside your home folder, and never the home folder itself or what sits directly in it, such as Documents or Downloads: pick inside those instead. What Clean already empties, such as caches and logs, shows **Clean handles this**, and an item a running app uses, such as Docker's data while Docker is open, stays locked until you quit the app. What Burrow protects, such as mail, messages, keychains, iCloud Drive and its own data, shows **Off limits**, as does a folder that holds any of it, such as Application Support. Items outside your home folder, such as Applications or System Library, show **Reveal only**: Burrow shows them in Finder and leaves them to you.
