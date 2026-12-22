@@ -86,10 +86,10 @@ func (a *runningApp) kill(t *testing.T) {
 	<-a.exited
 }
 
-// startDrivenApp launches the app binary of a build with HOME=home and
+// startDrivenApp launches the app binary of a build with HOME=home and env and
 // returns a page that runs scripts in it through the automation pipes.
 // Closing them at the end of the test makes the app quit.
-func startDrivenApp(t *testing.T, binary appBinary, home string) *page {
+func startDrivenApp(t *testing.T, binary appBinary, home string, env ...string) *page {
 	t.Helper()
 	requestsR, requestsW, err := os.Pipe()
 	if err != nil {
@@ -99,7 +99,7 @@ func startDrivenApp(t *testing.T, binary appBinary, home string) *page {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := startApp(t, binary, home, []string{automation.Env + "=1"}, requestsR, responsesW)
+	app := startApp(t, binary, home, append(env, automation.Env+"=1"), requestsR, responsesW)
 	// Only the app keeps its ends, so either side sees the other one go.
 	for _, f := range []*os.File{requestsR, responsesW} {
 		if err := f.Close(); err != nil {

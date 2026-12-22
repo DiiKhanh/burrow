@@ -29,6 +29,8 @@ func main() {
 	status := &Status{items: make(map[string]*mygo.Tray)}
 	mygo.Bind(cleanService, spaceService, service.NewPrivacy(mygo.Shell.OpenExternal), status)
 	mygo.Theme.SetSource(mygo.ThemeDark)
+	removals := new(removal.Runs)
+	finishRemovalsBeforeQuit(removals)
 
 	mygo.App.WhenReady(func() {
 		// Checked once the app runs: `mygo generate` runs main without resources.
@@ -47,6 +49,7 @@ func main() {
 			Remover:   remover,
 			Processes: removal.OSProcesses{},
 			Logger:    slog.Default(),
+			Runs:      removals,
 		}))
 		configureSpace(space.NewEngine(space.Options{
 			Measurer:  mole.NewMeasurer(bundle, home, slog.Default()),
@@ -55,6 +58,7 @@ func main() {
 			Remover:   remover,
 			Processes: removal.OSProcesses{},
 			Logger:    slog.Default(),
+			Runs:      removals,
 		}))
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Burrow",

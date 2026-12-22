@@ -592,7 +592,7 @@ func TestMoveToTrashStopsWhenProgressCannotBeSent(t *testing.T) {
 	assertExists(t, path)
 }
 
-func TestMoveToTrashLogsOneHistoryLinePerRun(t *testing.T) {
+func TestMoveToTrashLogsOneHistoryLinePerItem(t *testing.T) {
 	h := newTrashHome(t)
 	moved := h.write(t, "Projects/a/data", 10)
 	refused := h.write(t, ".ssh/id_ed25519", 99)
@@ -607,20 +607,27 @@ func TestMoveToTrashLogsOneHistoryLinePerRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	runs := removaltest.History(t, h.path)
-	if len(runs) != 2 {
-		t.Fatalf("history has %d lines, want 2", len(runs))
+	lines := removaltest.History(t, h.path)
+	if len(lines) != 4 {
+		t.Fatalf("history has %d lines, want 4", len(lines))
+	}
+	var first []removal.HistoryItem
+	for _, line := range lines[:3] {
+		if len(line.Items) != 1 || !line.Time.Equal(lines[0].Time) {
+			t.Fatalf("history line = %+v, want one item at the time of its run %v", line, lines[0].Time)
+		}
+		first = append(first, line.Items[0])
 	}
 	want := []removal.HistoryItem{
 		{ID: forged, Method: removal.MoveToTrash, Outcome: removal.Skipped, Reason: removal.Protected},
 		{ID: ids[1], Path: refused, Bytes: 99, Method: removal.MoveToTrash, Outcome: removal.Skipped, Reason: removal.Protected},
 		{ID: ids[0], Path: moved, Bytes: 10, Method: removal.MoveToTrash, Outcome: removal.Removed},
 	}
-	if !sameItems(runs[0].Items, want) {
-		t.Errorf("first run = %+v, want %+v", runs[0].Items, want)
+	if !sameItems(first, want) {
+		t.Errorf("first run = %+v, want %+v", first, want)
 	}
-	if len(runs[1].Items) != 1 || runs[1].Items[0].Path != next {
-		t.Errorf("second run = %+v, want %s", runs[1].Items, next)
+	if len(lines[3].Items) != 1 || lines[3].Items[0].Path != next {
+		t.Errorf("second run = %+v, want %s", lines[3].Items, next)
 	}
 }
 
@@ -632,7 +639,7 @@ func sameItems(got, want []removal.HistoryItem) bool {
 	})
 }
 
-func TestMoveToTrashLogsAStoppedRun(t *testing.T) {
+func TestMoveToTrashLogsNothingForARunStoppedBeforeItsFirstItem(t *testing.T) {
 	h := newTrashHome(t)
 	ids := h.measure(t, h.write(t, "Projects/a/data", 10))
 	ctx, cancel := context.WithCancel(context.Background())
@@ -642,9 +649,51 @@ func TestMoveToTrashLogsAStoppedRun(t *testing.T) {
 		t.Fatal("MoveToTrash with a cancelled context succeeded")
 	}
 
-	runs := removaltest.History(t, h.path)
-	if len(runs) != 1 || len(runs[0].Items) != 0 {
-		t.Fatalf("history = %+v, want one run that moved nothing", runs)
+	assertGone(t, filepath.Join(h.path, filepath.FromSlash(removal.HistoryPath)))
+}
+
+// A force quit or a crash ends the run anywhere: what was moved by then must
+// be in the history already, before the run goes on.
+func TestMoveToTrashLogsEachItemBeforeGoingOn(t *testing.T) {
+	h := newTrashHome(t)
+	ids := h.measure(t, h.write(t, "Projects/a/data", 10), h.write(t, "Projects/b/data", 20))
+
+	_, err := h.engine.MoveToTrash(context.Background(), ids, func(progress TrashProgress) error {
+		if progress.Processed == 0 {
+			return nil
+		}
+		if lines := removaltest.History(t, h.path); len(lines) != progress.Processed {
+			t.Errorf("history has %d lines after %d items", len(lines), progress.Processed)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Quitting stops Runs while an item is being moved: that item is finished and
+// logged, and no other one is touched.
+func TestMoveToTrashStopsAfterTheItemInHandWhenRunsStop(t *testing.T) {
+	h := newTrashHome(t)
+	first := h.write(t, "Projects/a/data", 10)
+	second := h.write(t, "Projects/b/data", 20)
+	ids := h.measure(t, first, second)
+	h.remover.Fail = func(string) error {
+		h.engine.runs.Stop()
+		return nil
+	}
+
+	_, err := h.engine.MoveToTrash(context.Background(), ids, nil)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled", err)
+	}
+	assertGone(t, first)
+	assertExists(t, second)
+	lines := removaltest.History(t, h.path)
+	if len(lines) != 1 || lines[0].Items[0].Path != first || lines[0].Items[0].Outcome != removal.Removed {
+		t.Errorf("history = %+v, want only %s moved", lines, first)
 	}
 }
 

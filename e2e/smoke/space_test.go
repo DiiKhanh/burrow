@@ -96,7 +96,7 @@ func TestSpaceMovesOnlyThePickedItemsOfAMeasuredFolderToTrash(t *testing.T) {
 	requireTestBuild(t)
 	manifest := generatedHome(t)
 	home := manifest.Home
-	writeSpaceFiles(t, home)
+	writeSpaceFiles(t, home, spaceFiles)
 	var picked []string
 	pickedBytes := map[string]int64{}
 	for _, name := range pickedNames {
@@ -107,15 +107,7 @@ func TestSpaceMovesOnlyThePickedItemsOfAMeasuredFolderToTrash(t *testing.T) {
 	before := snapshot(t, home)
 	app := startDrivenApp(t, testBuild, home)
 
-	var ok bool
-	app.waitFor("the Space tab", loadTimeout, &ok, openTabScript, "Space")
-	app.waitFor("the overview's Home", measureTimeout, &ok, clickLabeledScript, "Open Home")
-	app.waitFor("Home's Projects", measureTimeout, &ok, clickLabeledScript, "Open Projects")
-	for _, name := range pickedNames {
-		app.waitFor("the checkbox of "+name, measureTimeout, &ok, pickScript, "Projects", name)
-	}
-	move := fmt.Sprintf("Move %d items to Trash (", len(pickedNames))
-	app.waitFor(fmt.Sprintf("an enabled %q button", move), loadTimeout, &ok, moveButtonScript, move)
+	moveProjectsToTrash(app, pickedNames)
 	var end trashEnd
 	app.waitFor("Move to Trash to end", trashTimeout, &end, trashEndScript)
 
@@ -169,10 +161,25 @@ func requireTestBuild(t *testing.T) {
 	t.Fatalf("%s was not built with the smoke tag, run `bun run %s`", testBuild.path, testBuild.buildScript)
 }
 
-// writeSpaceFiles adds spaceFiles to home.
-func writeSpaceFiles(t *testing.T, home string) {
+// moveProjectsToTrash picks names in Home's Projects folder and starts Move to
+// Trash.
+func moveProjectsToTrash(app *page, names []string) {
+	app.t.Helper()
+	var ok bool
+	app.waitFor("the Space tab", loadTimeout, &ok, openTabScript, "Space")
+	app.waitFor("the overview's Home", measureTimeout, &ok, clickLabeledScript, "Open Home")
+	app.waitFor("Home's Projects", measureTimeout, &ok, clickLabeledScript, "Open Projects")
+	for _, name := range names {
+		app.waitFor("the checkbox of "+name, measureTimeout, &ok, pickScript, "Projects", name)
+	}
+	move := fmt.Sprintf("Move %d items to Trash (", len(names))
+	app.waitFor(fmt.Sprintf("an enabled %q button", move), loadTimeout, &ok, moveButtonScript, move)
+}
+
+// writeSpaceFiles adds files to home.
+func writeSpaceFiles(t *testing.T, home string, files []spaceFile) {
 	t.Helper()
-	for _, file := range spaceFiles {
+	for _, file := range files {
 		path := filepath.Join(home, filepath.FromSlash(file.path))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -187,16 +194,18 @@ func writeSpaceFiles(t *testing.T, home string) {
 // the picked paths to Trash.
 func assertTrashHistory(t *testing.T, home string, picked []string) {
 	t.Helper()
-	runs := removaltest.History(t, home)
-	if len(runs) != 1 {
-		t.Fatalf("history has %d runs, want the one Move to Trash: %+v", len(runs), runs)
-	}
 	var moved []string
-	for _, item := range runs[0].Items {
-		if item.Method != removal.MoveToTrash || item.Outcome != removal.Removed {
-			t.Errorf("history item %+v, want %s and %s", item, removal.MoveToTrash, removal.Removed)
+	runs := removaltest.History(t, home)
+	for _, run := range runs {
+		if !run.Time.Equal(runs[0].Time) {
+			t.Fatalf("history has more than the one Move to Trash: %+v", runs)
 		}
-		moved = append(moved, item.Path)
+		for _, item := range run.Items {
+			if item.Method != removal.MoveToTrash || item.Outcome != removal.Removed {
+				t.Errorf("history item %+v, want %s and %s", item, removal.MoveToTrash, removal.Removed)
+			}
+			moved = append(moved, item.Path)
+		}
 	}
 	slices.Sort(moved)
 	want := slices.Sorted(slices.Values(picked))

@@ -59,37 +59,36 @@ func (e *Engine) Clean(ctx context.Context, selection []string, onProgress func(
 		return CleanReport{}, ErrBusy
 	}
 	defer e.busy.Unlock()
+	ctx, done := e.runs.Begin(ctx)
+	defer done()
 	guard, err := removal.NewGuard(e.home)
 	if err != nil {
 		return CleanReport{}, err
 	}
 	unknown, groups := e.plan(selection)
-	started := time.Now()
-	report, err := e.run(ctx, guard, unknown, groups, onProgress)
-	// A stopped run is logged too: it may have removed items already.
-	if historyErr := removal.AppendHistory(e.home, started, historyItems(report)); historyErr != nil {
-		e.logger.Error("could not log Clean history", "error", historyErr)
-	}
-	return report, err
+	history := removal.NewRunLog(e.home, time.Now(), e.logger, "could not log Clean history")
+	return e.run(ctx, guard, history, unknown, groups, onProgress)
 }
 
 // run skips the unknown ids, then cleans each group in turn.
-func (e *Engine) run(ctx context.Context, guard *removal.Guard, unknown []string, groups []JunkGroup, onProgress func(CleanProgress) error) (CleanReport, error) {
+func (e *Engine) run(ctx context.Context, guard *removal.Guard, history *removal.RunLog, unknown []string, groups []JunkGroup, onProgress func(CleanProgress) error) (CleanReport, error) {
 	report := CleanReport{Items: make([]CleanedItem, 0, len(unknown))}
 	for _, id := range unknown {
-		report.Items = append(report.Items, CleanedItem{ID: id, SkipReason: ptr(Protected)})
+		skipped := CleanedItem{ID: id, SkipReason: ptr(Protected)}
+		report.Items = append(report.Items, skipped)
+		history.Add(historyItem(skipped))
 	}
 	for _, group := range groups {
-		if err := e.cleanGroup(ctx, guard, group, &report, onProgress); err != nil {
+		if err := e.cleanGroup(ctx, guard, history, group, &report, onProgress); err != nil {
 			return report, err
 		}
 	}
 	return report, nil
 }
 
-// cleanGroup removes the selected items of one group into report, sending
-// progress before the first item and after each one.
-func (e *Engine) cleanGroup(ctx context.Context, guard *removal.Guard, group JunkGroup, report *CleanReport, onProgress func(CleanProgress) error) error {
+// cleanGroup removes the selected items of one group into report and history,
+// sending progress before the first item and after each one.
+func (e *Engine) cleanGroup(ctx context.Context, guard *removal.Guard, history *removal.RunLog, group JunkGroup, report *CleanReport, onProgress func(CleanProgress) error) error {
 	progress := CleanProgress{GroupID: group.ID, Selected: len(group.Items), FreedBytes: report.FreedBytes, TrashedBytes: report.TrashedBytes}
 	if err := sendCleanProgress(onProgress, progress); err != nil {
 		return err
@@ -100,6 +99,7 @@ func (e *Engine) cleanGroup(ctx context.Context, guard *removal.Guard, group Jun
 		}
 		cleaned := e.remove(guard, group, item)
 		report.Items = append(report.Items, cleaned)
+		history.Add(historyItem(cleaned))
 		switch {
 		case cleaned.SkipReason != nil:
 			progress.Skipped++
@@ -177,21 +177,17 @@ func (e *Engine) remove(guard *removal.Guard, group JunkGroup, item JunkItem) Cl
 	return cleaned
 }
 
-// historyItems is report as the history file logs it.
-func historyItems(report CleanReport) []removal.HistoryItem {
-	items := make([]removal.HistoryItem, 0, len(report.Items))
-	for _, item := range report.Items {
-		logged := removal.HistoryItem{ID: item.ID, Path: item.Path, Bytes: item.Bytes, Outcome: removal.Removed}
-		if item.Method != nil {
-			logged.Method = *item.Method
-		}
-		if item.SkipReason != nil {
-			logged.Outcome = removal.Skipped
-			logged.Reason = *item.SkipReason
-		}
-		items = append(items, logged)
+// historyItem is item as the history file logs it.
+func historyItem(item CleanedItem) removal.HistoryItem {
+	logged := removal.HistoryItem{ID: item.ID, Path: item.Path, Bytes: item.Bytes, Outcome: removal.Removed}
+	if item.Method != nil {
+		logged.Method = *item.Method
 	}
-	return items
+	if item.SkipReason != nil {
+		logged.Outcome = removal.Skipped
+		logged.Reason = *item.SkipReason
+	}
+	return logged
 }
 
 func ptr[T any](v T) *T { return &v }

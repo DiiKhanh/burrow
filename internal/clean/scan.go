@@ -86,6 +86,7 @@ type Engine struct {
 	remover   removal.Remover
 	processes removal.Processes
 	logger    *slog.Logger
+	runs      *removal.Runs
 	// busy is held by the running Scan or Clean: they never overlap.
 	busy sync.Mutex
 	// current is the latest ScanResult, the only items Clean may remove.
@@ -93,13 +94,15 @@ type Engine struct {
 }
 
 // Options configures an Engine. Home is injected so nothing inside the
-// engine looks up the real home folder.
+// engine looks up the real home folder. Runs, which quitting stops, defaults
+// to one of the engine's own.
 type Options struct {
 	Scanner   Scanner
 	Home      string
 	Remover   removal.Remover
 	Processes removal.Processes
 	Logger    *slog.Logger
+	Runs      *removal.Runs
 }
 
 // NewEngine constructs an Engine from its injected Home and adapters.
@@ -108,12 +111,17 @@ func NewEngine(options Options) *Engine {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	runs := options.Runs
+	if runs == nil {
+		runs = new(removal.Runs)
+	}
 	return &Engine{
 		scanner:   options.Scanner,
 		home:      filepath.Clean(options.Home),
 		remover:   options.Remover,
 		processes: options.Processes,
 		logger:    logger,
+		runs:      runs,
 	}
 }
 

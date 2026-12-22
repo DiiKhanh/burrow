@@ -3,6 +3,7 @@ package removal
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -12,7 +13,8 @@ import (
 // Application Support folder under Home.
 const HistoryPath = "Library/Application Support/Burrow/history.jsonl"
 
-// HistoryRun is one line of the history file: one removal run.
+// HistoryRun is one line of the history file: one item of a removal run. Time
+// is when the run started, so the lines of one run share it.
 type HistoryRun struct {
 	Time  time.Time     `json:"time"`
 	Items []HistoryItem `json:"items"`
@@ -37,18 +39,37 @@ type HistoryItem struct {
 	Reason  SkipReason    `json:"reason,omitempty"`
 }
 
-// AppendHistory adds the run that started at with items as one JSON line to
-// the history file under home, so a mistaken removal can be traced later.
-func AppendHistory(home string, at time.Time, items []HistoryItem) error {
-	// A run that removed nothing still logs "items":[], never null.
-	if items == nil {
-		items = []HistoryItem{}
+// RunLog logs one removal run to the history file, item by item, so that what
+// left the disk is logged however the app ends.
+type RunLog struct {
+	home    string
+	started time.Time
+	logger  *slog.Logger
+	message string
+	failed  bool
+}
+
+// NewRunLog returns the log of the run that started at started, writing to the
+// history file under home. The first item that cannot be written is logged to
+// logger with message; the run goes on.
+func NewRunLog(home string, started time.Time, logger *slog.Logger, message string) *RunLog {
+	return &RunLog{home: home, started: started, logger: logger, message: message}
+}
+
+// Add logs item as one JSON line, so a mistaken removal can be traced later.
+func (l *RunLog) Add(item HistoryItem) {
+	if err := l.append(item); err != nil && !l.failed {
+		l.failed = true
+		l.logger.Error(l.message, "error", err)
 	}
-	line, err := json.Marshal(HistoryRun{Time: at, Items: items})
+}
+
+func (l *RunLog) append(item HistoryItem) error {
+	line, err := json.Marshal(HistoryRun{Time: l.started, Items: []HistoryItem{item}})
 	if err != nil {
 		return fmt.Errorf("removal: encoding history: %w", err)
 	}
-	path := filepath.Join(home, filepath.FromSlash(HistoryPath))
+	path := filepath.Join(l.home, filepath.FromSlash(HistoryPath))
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("removal: creating the history folder: %w", err)
 	}
