@@ -39,6 +39,7 @@ function blocked(reason: BlockReason, spaceItem: SpaceItem): SpaceItem {
 const topLevel = (spaceItem: SpaceItem) => blocked("top-level", spaceItem);
 const outsideHome = (spaceItem: SpaceItem) => blocked("outside-home", spaceItem);
 const cleanHandles = (spaceItem: SpaceItem) => blocked("clean-handles", spaceItem);
+const offLimits = (spaceItem: SpaceItem) => blocked("protected", spaceItem);
 
 /** A folder Mole could read only part of: its size may be low. */
 function partly(name: string, path: string, bytes: number): SpaceItem {
@@ -187,11 +188,24 @@ export const burrowFolder = folder(
 export const libraryFolder = folder(
   `${HOME}/Library`,
   [
-    partly("Application Support", `${HOME}/Library/Application Support`, 41.2 * GB),
+    offLimits(partly("Application Support", `${HOME}/Library/Application Support`, 41.2 * GB)),
     item("Developer", `${HOME}/Library/Developer`, 25.1 * GB),
-    unreadable("Mail", `${HOME}/Library/Mail`),
+    offLimits(unreadable("Mail", `${HOME}/Library/Mail`)),
   ],
   66.3 * GB,
+);
+
+const APP_SUPPORT = `${HOME}/Library/Application Support`;
+
+/** Application Support, holding Burrow's own data beside other apps'. */
+export const applicationSupportFolder = folder(
+  APP_SUPPORT,
+  [
+    item("Sample Editor", `${APP_SUPPORT}/Sample Editor`, 38 * GB),
+    item("Sample Notes", `${APP_SUPPORT}/Sample Notes`, 3.1 * GB),
+    offLimits(item("Burrow", `${APP_SUPPORT}/Burrow`, 100 * MB)),
+  ],
+  41.2 * GB,
 );
 
 /** Docker's live data, opened from its Insight. */
@@ -219,6 +233,7 @@ const KNOWN_FOLDERS = [
   projectsFolder,
   burrowFolder,
   libraryFolder,
+  applicationSupportFolder,
   dockerDataFolder,
   partlyReadFolder,
 ];

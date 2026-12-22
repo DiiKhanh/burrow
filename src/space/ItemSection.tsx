@@ -169,7 +169,7 @@ const TAG_TONE: Record<Tag, string> = {
 
 const TAG_SHAPE = "whitespace-nowrap rounded-full border px-1.5 py-px font-mono text-label uppercase";
 
-/** Why a row has no checkbox: outside Home or at its top level. */
+/** Why a row has no checkbox: outside Home, at its top level or protected. */
 function BlockedLabel({ reason }: { reason: Exclude<SpaceItem["blocked"], "clean-handles" | null> }) {
   const { label, why } = strings.space.blocked[reason];
   return (

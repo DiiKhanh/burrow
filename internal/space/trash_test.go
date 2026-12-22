@@ -164,6 +164,9 @@ func TestMoveToTrashSkipsWhatTheGuardRefuses(t *testing.T) {
 		{"Burrow's own data", func(t *testing.T, h *trashHome) string {
 			return h.write(t, "Library/Application Support/Burrow/history.jsonl", 1)
 		}},
+		{"a folder holding Burrow's data", func(t *testing.T, h *trashHome) string {
+			return filepath.Dir(filepath.Dir(h.write(t, "Library/Application Support/Burrow/history.jsonl", 1)))
+		}},
 		{"symlinked parent leaving Home", func(t *testing.T, h *trashHome) string {
 			h.write(t, "Projects/keep", 1)
 			link := filepath.Join(h.path, "Projects/link")

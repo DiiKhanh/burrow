@@ -577,9 +577,9 @@ describe("Space with what a Measure could not read", () => {
     await openLibrary();
 
     expect(rowsOf("Contents")).toEqual([
-      "Application SupportRevealPartly unreadable41.2 GB›",
+      "Application SupportOff limitsRevealPartly unreadable41.2 GB›",
       "DeveloperReveal25.1 GB›",
-      "MailRevealProtected access unavailable",
+      "MailOff limitsRevealProtected access unavailable",
     ]);
   });
 
@@ -633,7 +633,7 @@ describe("Space with what a Measure could not read", () => {
     await act(async () => fakeGo.measure.last.resolve({ ...libraryFolder, items, totalBytes: 0 }));
 
     expect(screen.queryByText(/in this folder/)).not.toBeInTheDocument();
-    expect(rowsOf("Contents")).toEqual(["MailRevealProtected access unavailable"]);
+    expect(rowsOf("Contents")).toEqual(["MailOff limitsRevealProtected access unavailable"]);
     expect(screen.getByRole("button", { name: "Open System Settings" })).toBeVisible();
   });
 
