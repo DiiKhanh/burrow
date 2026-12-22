@@ -124,12 +124,17 @@ const (
 	ReadPartial ReadState = "partial"
 	// ReadUnavailable means it could not be read, so it has no size.
 	ReadUnavailable ReadState = "unavailable"
+	// ReadUnmeasured means the Measure got no size for it, though nothing
+	// refused to let it be read.
+	ReadUnmeasured ReadState = "unmeasured"
 )
 
 // SpaceItem is one file or folder shown in Space with its size. Its ID stays
 // the same for its path, so a later Measure keeps it. Opens is the target
 // that measures a folder's contents, nil for anything else, including a
 // folder whose ReadState is unavailable: measuring it could only fail.
+// Bytes is zero, meaning no size, while ReadState is unavailable or
+// unmeasured.
 // Blocked is why it cannot be picked, nil when it can: a hint for the UI,
 // which MoveToTrash checks again.
 type SpaceItem struct {
@@ -149,7 +154,7 @@ type SpaceItem struct {
 // Insights and LargestFiles are each sorted largest first. Insights lie
 // inside the items, and LargestFiles anywhere below a folder's items, so
 // TotalBytes adds up the items only, never counting the same bytes twice.
-// An item with no size adds nothing, so TotalBytes is what could be read.
+// An item with no size adds nothing, so TotalBytes is what was measured.
 // LargestFiles is set for a folder only, never for the overview.
 type MeasureResult struct {
 	Target       MeasureTarget `json:"target"`
@@ -342,7 +347,7 @@ func (e *Engine) spaceItem(measured MeasuredItem) SpaceItem {
 		tags = append(tags, TagCleanHandles)
 	}
 	bytes := measured.Bytes
-	if measured.ReadState == ReadUnavailable {
+	if measured.ReadState == ReadUnavailable || measured.ReadState == ReadUnmeasured {
 		// Whatever the adapter reports for it, it must not reach the total.
 		bytes = 0
 	}

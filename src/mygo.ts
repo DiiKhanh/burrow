@@ -169,7 +169,7 @@ export interface LockedItem {
  * Insights and LargestFiles are each sorted largest first. Insights lie
  * inside the items, and LargestFiles anywhere below a folder's items, so
  * TotalBytes adds up the items only, never counting the same bytes twice.
- * An item with no size adds nothing, so TotalBytes is what could be read.
+ * An item with no size adds nothing, so TotalBytes is what was measured.
  * LargestFiles is set for a folder only, never for the overview.
  */
 export interface MeasureResult {
@@ -241,7 +241,7 @@ export interface Process {
 }
 
 /** ReadState says how much of a Space item a Measure could read. */
-export type ReadState = "complete" | "partial" | "unavailable";
+export type ReadState = "complete" | "partial" | "unavailable" | "unmeasured";
 
 /** RemovalMethod says how an item is removed. */
 export type RemovalMethod = "delete" | "move-to-trash";
@@ -326,6 +326,8 @@ export interface Snapshot {
  * the same for its path, so a later Measure keeps it. Opens is the target
  * that measures a folder's contents, nil for anything else, including a
  * folder whose ReadState is unavailable: measuring it could only fail.
+ * Bytes is zero, meaning no size, while ReadState is unavailable or
+ * unmeasured.
  * Blocked is why it cannot be picked, nil when it can: a hint for the UI,
  * which MoveToTrash checks again.
  */

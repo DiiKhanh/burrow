@@ -298,6 +298,8 @@ export const strings = {
     retryStep: "measure again",
     /** Beside the size of a Space item only partly read: the size may be low. */
     partlyUnreadable: "Partly unreadable",
+    /** In place of a size Measure did not get, though nothing refused it; its tooltip says what to do. */
+    notMeasured: { label: "Not measured", why: "Burrow got no size for this. Open it to measure what is inside." },
     /** A row's button, which measures the folder it shows. */
     open: (name: string) => `Open ${name}`,
     chevron: "›",

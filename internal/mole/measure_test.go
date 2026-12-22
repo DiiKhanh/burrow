@@ -2,12 +2,14 @@ package mole
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -155,6 +157,77 @@ EOF
 	}
 	if got := measurement.Items[2].ModTime; !got.IsZero() {
 		t.Errorf("gone modified %v, want no time", got)
+	}
+}
+
+// Mole says "unavailable", with no reason, both of a row macOS refused and of
+// one it gave up on after its 30 s limit. Burrow tells them apart by listing
+// the folder itself. Mode 000 stands in for macOS privacy protection.
+func TestMeasurerTellsARefusedFolderFromOneMoleGaveNoSizeFor(t *testing.T) {
+	folder := t.TempDir()
+	rows := []struct {
+		name  string
+		isDir bool
+		want  space.ReadState
+	}{
+		{name: "slow", isDir: true, want: space.ReadUnmeasured},
+		{name: "empty", isDir: true, want: space.ReadUnmeasured},
+		{name: "refused", isDir: true, want: space.ReadUnavailable},
+		{name: "gone", isDir: true, want: space.ReadUnavailable},
+		{name: "file", isDir: false, want: space.ReadUnavailable},
+		{name: "link →", isDir: true, want: space.ReadUnavailable},
+	}
+	path := func(name string) string { return filepath.Join(folder, strings.TrimSuffix(name, symlinkSuffix)) }
+	for _, dir := range []string{"slow/inside", "empty", "refused"} {
+		if err := os.MkdirAll(filepath.Join(folder, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(path("file"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(path("slow"), path("link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path("refused"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(path("refused"), 0o755); err != nil {
+			t.Error(err)
+		}
+	})
+	entries := make([]analyzeEntry, 0, len(rows))
+	for _, row := range rows {
+		entries = append(entries, analyzeEntry{Name: row.name, Path: path(row.name), ScanStatus: "unavailable", IsDir: row.isDir})
+	}
+	targets := []space.MeasureTarget{{Kind: space.Overview}, {Kind: space.Folder, Path: folder}}
+	for _, target := range targets {
+		t.Run(string(target.Kind), func(t *testing.T) {
+			output, err := json.Marshal(analyzeOutput{Overview: target.Kind == space.Overview, Path: target.Path, Entries: entries})
+			if err != nil {
+				t.Fatal(err)
+			}
+			bundle := fakeAnalyzer(t, "#!/bin/sh\ncat <<'EOF'\n"+string(output)+"\nEOF\n")
+			measurer := NewMeasurer(bundle, "/Users/test", quietLogger())
+
+			measurement, err := measurer.Measure(context.Background(), target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(measurement.Items) != len(rows) {
+				t.Fatalf("items = %#v, want %d", measurement.Items, len(rows))
+			}
+			for i, row := range rows {
+				// The overview carries no mark on a symlink's name.
+				if target.Kind == space.Overview && row.name == "link →" {
+					continue
+				}
+				if got := measurement.Items[i].ReadState; got != row.want {
+					t.Errorf("%s: read state %q, want %q", row.name, got, row.want)
+				}
+			}
+		})
 	}
 }
 
