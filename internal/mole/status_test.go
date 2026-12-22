@@ -152,6 +152,27 @@ func TestDecodeStatusReadsTheRemainingStatusCards(t *testing.T) {
 	}
 }
 
+func TestDecodeStatusGivesNoRemainingTimeWhenThereIsNone(t *testing.T) {
+	// pmset prints "0:00 remaining" for a full battery on power.
+	samples, err := decodeAll(t, `{"batteries":[{"percent":100,"status":"charged","time_left":"0:00"}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := samples[0].Battery.TimeRemaining; got != nil {
+		t.Errorf("time remaining = %q, want none", *got)
+	}
+}
+
+func TestDecodeStatusKeepsMolesApproximateTrashMark(t *testing.T) {
+	samples, err := decodeAll(t, `{"trash_size":42000000,"trash_approx":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !samples[0].Disk.TrashApprox {
+		t.Error("Trash size reads as exact, want approximate")
+	}
+}
+
 func TestDecodeStatusReadsTheTopProcessesByCPU(t *testing.T) {
 	samples, err := decodeAll(t, `{"top_processes":[
 		{"pid":88,"ppid":1,"name":"WindowServer","command":"/System/WindowServer","cpu":12.5,"memory":1.2,"memory_bytes":210000000},
