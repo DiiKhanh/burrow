@@ -5,6 +5,7 @@
 - Folders such as Mail and Messages under Library no longer have a checkbox that Move to Trash then skipped: they show **Off limits**.
 - Quitting Burrow while it cleans or moves items to the Trash no longer loses the removal history: Burrow finishes the item in hand, then quits.
 - With the newer Mole inside, Scan no longer lists the AWS CLI credential cache, kubectl's credential plugin caches or the SonarScanner keystore and truststore.
+- The newer Mole also lists some app caches that Scan did not list before, such as Notion's and Figma's. They are under **App Caches**, selected by default: look through the list before you press **Clean**.
 - Status no longer shows "0:00 remaining" for the battery, and marks a Trash size that may be low with **≥**.
 
 New in Space: open a folder and press **Measure again** to see, under **Since last Measure**, what grew or shrank.
