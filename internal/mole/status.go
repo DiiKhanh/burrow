@@ -226,8 +226,8 @@ func (b Bundle) WatchStatus(ctx context.Context, home string, yield func(StatusS
 	}
 	var readings systemReadings
 	decodeErr := DecodeStatus(stdout, func(sample StatusSample) {
-		// Mole V1.62.0 swallows errors while walking ~/.Trash and reports zero.
-		// Keep an actual empty Trash distinct from protected access being denied.
+		// For a ~/.Trash it cannot read, Mole reports zero and marks it only as
+		// approximate (trash_approx), which a slow walk also sets. Keep an actual empty Trash distinct from protected access being denied.
 		if !trashSizeAvailable(home) {
 			sample.Disk.Trash = nil
 		}

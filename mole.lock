@@ -1,6 +1,6 @@
 {
-  "version": "V1.72.0",
-  "source_sha256": "fc62dabe1e0a0a44aa70f12cc2d82134f980f0b095450f00512406064da46f9c",
-  "status_darwin_arm64_sha256": "7d6a7b5bd39ff17ff4b937f2b64ee48183c566452daec330a5f2362ff238d790",
-  "analyze_darwin_arm64_sha256": "70567f8e1b067f8289b86ff705220274f486e97572e24aa3b5f262b827fb7efe"
+  "version": "V1.77.0",
+  "source_sha256": "c930163dd266ba2f9d368ec287237d48eba7fb37b56102e72c2e7861bcdbcee5",
+  "status_darwin_arm64_sha256": "d243c4e419f390c7e5c8c0df9c2468c8a2dcb4b063adf97f4aaa30d755bb4a5b",
+  "analyze_darwin_arm64_sha256": "29f8d8b952b31688b673d5a813e063153ffd720836c79aef964fa41a845656dc"
 }
