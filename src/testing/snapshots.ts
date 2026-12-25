@@ -3,16 +3,7 @@
 import type { Snapshot } from "../mygo";
 
 type MergeableSnapshotField =
-  | "healthScore"
-  | "hardware"
-  | "cpu"
-  | "memory"
-  | "network"
-  | "power"
-  | "disk"
-  | "diskIO"
-  | "thermal"
-  | "series";
+  "healthScore" | "hardware" | "cpu" | "memory" | "network" | "power" | "disk" | "diskIO" | "thermal" | "series";
 
 /** Fields to replace, with each object-valued card merged into the defaults. */
 export type SnapshotOverrides = Omit<Partial<Snapshot>, MergeableSnapshotField> & {
